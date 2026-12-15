@@ -1,5 +1,9 @@
 import asyncio
+import os
 from collections.abc import AsyncGenerator
+
+os.environ["ENVIRONMENT"] = "test"
+os.environ["JWT_SECRET_KEY"] = "test-secret-key-for-unit-testing-32-chars-minimum"
 
 import pytest
 from app.db.session import get_db

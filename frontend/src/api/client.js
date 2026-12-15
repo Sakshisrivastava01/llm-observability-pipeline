@@ -4,6 +4,7 @@ import { useUIStore, useAuthStore } from '@/store'
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api/v1',
   timeout: 15000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -37,9 +38,21 @@ const apiClient = axios.create({
     }
     const fullURL = buildFullPath(config.baseURL, config.url)
     const { adapter, baseURL, ...configWithoutAdapter } = config
-    return axios({ ...configWithoutAdapter, url: fullURL, baseURL: '' })
+    return axios({ ...configWithoutAdapter, url: fullURL, baseURL: '', withCredentials: true })
   }
 })
+
+let isRefreshing = false
+let refreshSubscribers = []
+
+function subscribeTokenRefresh(cb) {
+  refreshSubscribers.push(cb)
+}
+
+function onRefreshed(token) {
+  refreshSubscribers.forEach((cb) => cb(token))
+  refreshSubscribers = []
+}
 
 function getGuestMockResponse(config) {
   const url = config.url || ''
@@ -287,21 +300,40 @@ apiClient.interceptors.response.use(
 
     // Redirect to login on 401
     if (error.response?.status === 401 && !isAuth) {
-      console.error('401 Unauthorized', error.response)
-      useAuthStore.getState().logout()
-      
-      try {
-        useUIStore.getState().addNotification({
-          title: 'Session Expired',
-          message: 'Your session has expired. Please sign in again.',
-          type: 'error'
-        })
-      } catch (e) {
-        console.warn(e)
+      if (!isRefreshing) {
+        isRefreshing = true
+        apiClient.post('/auth/refresh')
+          .then((res) => {
+            isRefreshing = false
+            const newToken = res.access_token
+            const currentUser = useAuthStore.getState().user
+            useAuthStore.getState().login(currentUser, newToken)
+            onRefreshed(newToken)
+          })
+          .catch((err) => {
+            isRefreshing = false
+            useAuthStore.getState().logout()
+            try {
+              useUIStore.getState().addNotification({
+                title: 'Session Expired',
+                message: 'Your session has expired. Please sign in again.',
+                type: 'error'
+              })
+            } catch (e) {
+              console.warn(e)
+            }
+            window.location.href = '/login'
+            return Promise.reject(err)
+          })
       }
-      
-      window.location.href = '/login'
-      return Promise.reject(normalised)
+
+      const retryOriginalRequest = new Promise((resolve) => {
+        subscribeTokenRefresh((token) => {
+          config.headers.Authorization = `Bearer ${token}`
+          resolve(apiClient(config))
+        })
+      })
+      return retryOriginalRequest
     }
 
     // Dispatch error notification to the drawer

@@ -1,5 +1,6 @@
 from typing import Any
 
+from app.core.config import settings
 from app.core.security import get_current_user
 from app.db.session import get_db
 from app.models.alert import Alert
@@ -1575,7 +1576,7 @@ async def run_seed(
     x_admin_key: str = Header(..., alias="X-Admin-Key"),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    import os
+    import hmac
     import random
     import traceback
     import uuid
@@ -1585,7 +1586,14 @@ async def run_seed(
 
     logger = structlog.get_logger("app")
 
-    if x_admin_key != os.getenv("ADMIN_SECRET_KEY", "seed-secret-2024"):
+    admin_secret = settings.ADMIN_SECRET_KEY
+    if not admin_secret:
+        raise HTTPException(
+            status_code=403,
+            detail="Admin functionality is disabled: ADMIN_SECRET_KEY is not configured.",
+        )
+
+    if not hmac.compare_digest(x_admin_key, admin_secret):
         raise HTTPException(status_code=403, detail="Forbidden")
 
     try:

@@ -8,26 +8,33 @@ export const useFilterStore = create((set, get) => {
     set((state) => {
       const nextState = typeof update === 'function' ? update(state) : update
       const merged = { ...state, ...nextState }
-      Object.defineProperty(merged, 'queryParams', {
-        get() {
-          return {
-            ...(merged.selectedModels.length ? { model: merged.selectedModels } : {}),
-            start_date: merged.startDate,
-            end_date: merged.endDate,
-          }
-        },
-        enumerable: true,
-        configurable: true,
-      })
+      if (
+        nextState.selectedModels !== undefined ||
+        nextState.startDate !== undefined ||
+        nextState.endDate !== undefined
+      ) {
+        merged.queryParams = {
+          ...(merged.selectedModels.length ? { model: merged.selectedModels } : {}),
+          start_date: merged.startDate,
+          end_date: merged.endDate,
+        }
+      }
       return merged
     })
   }
 
+  const initialStartDate = format(subDays(new Date(), 7), 'yyyy-MM-dd')
+  const initialEndDate = format(new Date(), 'yyyy-MM-dd')
+
   const initialState = {
     selectedModels: [],            // [] = all models
-    startDate: format(subDays(new Date(), 7), 'yyyy-MM-dd'),
-    endDate: format(new Date(), 'yyyy-MM-dd'),
+    startDate: initialStartDate,
+    endDate: initialEndDate,
     availableModels: [],
+    queryParams: {
+      start_date: initialStartDate,
+      end_date: initialEndDate,
+    },
 
     setModels: (models) => setWithGetter({ selectedModels: models }),
     setDateRange: (start, end) => setWithGetter({ startDate: start, endDate: end }),
@@ -38,18 +45,6 @@ export const useFilterStore = create((set, get) => {
       endDate: format(new Date(), 'yyyy-MM-dd'),
     }),
   }
-
-  Object.defineProperty(initialState, 'queryParams', {
-    get() {
-      return {
-        ...(initialState.selectedModels.length ? { model: initialState.selectedModels } : {}),
-        start_date: initialState.startDate,
-        end_date: initialState.endDate,
-      }
-    },
-    enumerable: true,
-    configurable: true,
-  })
 
   return initialState
 })
@@ -78,6 +73,9 @@ export const useAuthStore = create(
       },
       logout: () => {
         localStorage.removeItem('auth_token')
+        import('@/api/client').then(({ default: apiClient }) => {
+          apiClient.post('/auth/logout').catch(() => {})
+        }).catch(() => {})
         set({ user: null, token: null, isAuthenticated: false, isGuest: false })
       },
       setUser: (user) => set({ user }),

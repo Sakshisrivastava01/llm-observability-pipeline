@@ -17,6 +17,13 @@ class TelemetryService:
     async def record_trace(self, data: dict[str, Any]) -> Trace:
         trace = await self.trace_repo.create(data)
 
+        from app.services.ai_telemetry import AITelemetryService
+
+        try:
+            AITelemetryService.export_trace(data)
+        except Exception:
+            pass
+
         start = (
             datetime.fromisoformat(data["start_time"])
             if isinstance(data["start_time"], str)

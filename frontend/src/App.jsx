@@ -77,11 +77,12 @@ export default function App() {
       })
       .catch(() => {
         // fallback to defaults if cache is empty
-        if (!availableModels || availableModels.length === 0) {
+        const currentModels = useFilterStore.getState().availableModels
+        if (!currentModels || currentModels.length === 0) {
           setAvailableModels(['mistral', 'gpt-4o-mini', 'llama3'])
         }
       })
-  }, [isAuthenticated, availableModels, setAvailableModels])
+  }, [isAuthenticated, setAvailableModels])
 
   return (
     <Suspense fallback={<PageLoader />}>

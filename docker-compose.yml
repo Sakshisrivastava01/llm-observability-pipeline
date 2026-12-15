@@ -26,12 +26,13 @@ services:
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
     environment:
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/observability
-      - ENVIRONMENT=production
+      - ENVIRONMENT=development
       - OLLAMA_API_BASE=http://host.docker.internal:11434
-      - JWT_SECRET_KEY=3aef6678ab22cd4f11f43a992bc80918731558291a1a5b827e8a939f8df2d2b5
-      - SENDGRID_API_KEY=mock-sendgrid-key
-      - SENDGRID_FROM_EMAIL=noreply@company.com
-      - OPENAI_API_KEY=mock-openai-key
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-local-dev-docker-secret-key-min-32-chars-long}
+      - ADMIN_SECRET_KEY=${ADMIN_SECRET_KEY:-local-dev-admin-secret-key}
+      - SENDGRID_API_KEY=${SENDGRID_API_KEY:-mock-sendgrid-key}
+      - SENDGRID_FROM_EMAIL=${SENDGRID_FROM_EMAIL:-noreply@company.com}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-mock-openai-key}
     ports:
       - "8000:8000"
     extra_hosts:

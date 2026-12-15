@@ -36,7 +36,9 @@ class Span(Base):
     output_data: Mapped[dict[str, Any]] = mapped_column(
         JSON, default=dict, nullable=False
     )
-    model_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    model_name: Mapped[str | None] = mapped_column(
+        String(255), index=True, nullable=True
+    )
     prompt_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     completion_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     total_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

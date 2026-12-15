@@ -16,7 +16,7 @@ async def test_registration_success(
 ) -> None:
     payload = {
         "email": "register@test.com",
-        "password": "password123",
+        "password": "SecurePass123!",
         "name": "Register Test",
     }
     response = await client.post("/api/v1/auth/register", json=payload)
@@ -37,14 +37,14 @@ async def test_duplicate_registration_failure(
     user = User(
         email="dup@test.com",
         name="Dup User",
-        hashed_password=hash_password("password123"),
+        hashed_password=hash_password("SecurePass123!"),
     )
     db_session.add(user)
     await db_session.commit()
 
     payload = {
         "email": "dup@test.com",
-        "password": "password123",
+        "password": "SecurePass123!",
         "name": "Dup User Two",
     }
     response = await client.post("/api/v1/auth/register", json=payload)
@@ -57,14 +57,14 @@ async def test_login_success(client: AsyncClient, db_session: AsyncSession) -> N
     user = User(
         email="login@test.com",
         name="Login User",
-        hashed_password=hash_password("password123"),
+        hashed_password=hash_password("SecurePass123!"),
     )
     db_session.add(user)
     await db_session.commit()
 
     payload = {
         "email": "login@test.com",
-        "password": "password123",
+        "password": "SecurePass123!",
     }
     response = await client.post("/api/v1/auth/login", json=payload)
     assert response.status_code == 200
@@ -79,7 +79,7 @@ async def test_login_success(client: AsyncClient, db_session: AsyncSession) -> N
 async def test_login_failure(client: AsyncClient, db_session: AsyncSession) -> None:
     payload = {
         "email": "nonexistent@test.com",
-        "password": "password123",
+        "password": "SecurePass123!",
     }
     response = await client.post("/api/v1/auth/login", json=payload)
     assert response.status_code == 401
@@ -106,7 +106,7 @@ async def test_forgot_password_flow(
     user = User(
         email="forgot@test.com",
         name="Forgot User",
-        hashed_password=hash_password("password123"),
+        hashed_password=hash_password("SecurePass123!"),
     )
     db_session.add(user)
     await db_session.commit()
@@ -137,7 +137,7 @@ async def test_reset_password_success(
     user = User(
         email="reset@test.com",
         name="Reset User",
-        hashed_password=hash_password("password123"),
+        hashed_password=hash_password("SecurePass123!"),
     )
     db_session.add(user)
     await db_session.flush()
@@ -153,14 +153,14 @@ async def test_reset_password_success(
     payload = {
         "email": "reset@test.com",
         "otp": "123456",
-        "new_password": "newpassword123",
+        "new_password": "NewSecurePass123!",
     }
     response = await client.post("/api/v1/auth/reset-password", json=payload)
     assert response.status_code == 200
     assert response.json() == {"message": "Password reset successful"}
 
     await db_session.refresh(user)
-    assert verify_password("newpassword123", user.hashed_password)
+    assert verify_password("NewSecurePass123!", user.hashed_password)
 
 
 @pytest.mark.anyio
@@ -170,7 +170,7 @@ async def test_reset_password_invalid_otp(
     user = User(
         email="reset_fail@test.com",
         name="Reset User",
-        hashed_password=hash_password("password123"),
+        hashed_password=hash_password("SecurePass123!"),
     )
     db_session.add(user)
     await db_session.flush()
@@ -186,7 +186,7 @@ async def test_reset_password_invalid_otp(
     payload = {
         "email": "reset_fail@test.com",
         "otp": "999999",
-        "new_password": "newpassword123",
+        "new_password": "NewSecurePass123!",
     }
     response = await client.post("/api/v1/auth/reset-password", json=payload)
     assert response.status_code == 400
@@ -200,7 +200,7 @@ async def test_reset_password_expired_otp(
     user = User(
         email="reset_exp@test.com",
         name="Reset User",
-        hashed_password=hash_password("password123"),
+        hashed_password=hash_password("SecurePass123!"),
     )
     db_session.add(user)
     await db_session.flush()
@@ -216,7 +216,7 @@ async def test_reset_password_expired_otp(
     payload = {
         "email": "reset_exp@test.com",
         "otp": "123456",
-        "new_password": "newpassword123",
+        "new_password": "NewSecurePass123!",
     }
     response = await client.post("/api/v1/auth/reset-password", json=payload)
     assert response.status_code == 400

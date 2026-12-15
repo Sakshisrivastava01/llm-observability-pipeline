@@ -4,10 +4,25 @@ ENV/
 env/
 .venv/
 
-# Environment files
+# Environment & Credential files
 .env
 .env.*
+.env*.local
+*.env
+*.env.*
+*.pem
+*.key
+*.cert
+*.crt
+*.pfx
+*.p12
+id_rsa*
+id_ed25519*
+secrets/
+credentials/
 !.env.example
+!backend/.env.example
+!frontend/.env.example
 
 # Node / Frontend builds
 node_modules/
