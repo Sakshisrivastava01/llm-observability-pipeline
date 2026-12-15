@@ -6,6 +6,9 @@ from pydantic import BaseModel, Field, field_validator
 
 EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
 OTP_REGEX = re.compile(r"^\d{6}$")
+PASSWORD_REGEX = re.compile(
+    r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$"
+)
 
 
 class UserRegisterRequest(BaseModel):
@@ -19,6 +22,17 @@ class UserRegisterRequest(BaseModel):
         v = v.strip().lower()
         if not EMAIL_REGEX.match(v):
             raise ValueError("Invalid email format")
+        return v
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, v: str) -> str:
+        if not PASSWORD_REGEX.match(v):
+            raise ValueError(
+                "Password must be at least 8 characters long and contain "
+                "at least one uppercase letter, one lowercase letter, "
+                "one number, and one special character."
+            )
         return v
 
 
@@ -78,6 +92,17 @@ class ResetPasswordRequest(BaseModel):
         v = v.strip().lower()
         if not EMAIL_REGEX.match(v):
             raise ValueError("Invalid email format")
+        return v
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, v: str) -> str:
+        if not PASSWORD_REGEX.match(v):
+            raise ValueError(
+                "Password must be at least 8 characters long and contain "
+                "at least one uppercase letter, one lowercase letter, "
+                "one number, and one special character."
+            )
         return v
 
     @field_validator("otp")

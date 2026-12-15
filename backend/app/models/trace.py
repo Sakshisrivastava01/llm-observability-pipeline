@@ -18,9 +18,9 @@ class Trace(Base):
     trace_id: Mapped[str] = mapped_column(
         String(255), unique=True, index=True, nullable=False
     )
-    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
     start_time: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
+        DateTime(timezone=True), index=True, nullable=False
     )
     end_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     input_data: Mapped[dict[str, Any]] = mapped_column(

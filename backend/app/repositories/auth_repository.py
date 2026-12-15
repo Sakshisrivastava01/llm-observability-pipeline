@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 from app.db.models.password_reset import PasswordResetToken
+from app.db.models.refresh_token import RefreshToken
 from app.db.models.user import User
 from app.repositories.base_repository import BaseRepository
 from sqlalchemy import delete, select
@@ -41,3 +42,35 @@ class AuthRepository(BaseRepository):
         now = datetime.now(timezone.utc)
         stmt = delete(PasswordResetToken).where(PasswordResetToken.expires_at < now)
         await self.db.execute(stmt)
+
+    async def create_refresh_token(self, token: RefreshToken) -> RefreshToken:
+        self.db.add(token)
+        await self.db.flush()
+        return token
+
+    async def get_refresh_token(self, token_str: str) -> RefreshToken | None:
+        stmt = select(RefreshToken).where(
+            RefreshToken.token == token_str, RefreshToken.revoked.is_(False)
+        )
+        result = await self.db.execute(stmt)
+        return result.scalars().first()
+
+    async def revoke_refresh_tokens_by_user(self, user_id: UUID) -> None:
+        stmt = select(RefreshToken).where(
+            RefreshToken.user_id == user_id, RefreshToken.revoked.is_(False)
+        )
+        result = await self.db.execute(stmt)
+        tokens = result.scalars().all()
+        for t in tokens:
+            t.revoked = True
+        await self.db.flush()
+
+    async def revoke_refresh_token(self, token_str: str) -> None:
+        stmt = select(RefreshToken).where(
+            RefreshToken.token == token_str, RefreshToken.revoked.is_(False)
+        )
+        result = await self.db.execute(stmt)
+        token = result.scalars().first()
+        if token:
+            token.revoked = True
+            await self.db.flush()

@@ -63,10 +63,29 @@ class RateLimiterMiddleware(BaseHTTPMiddleware):
             history = [t for t in history if now - t < window]
 
             if len(history) >= max_reqs:
+                headers = {}
+                origin = request.headers.get("origin")
+                if origin:
+                    from app.core.config import settings
+
+                    origins = [
+                        o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()
+                    ]
+                    if not origins:
+                        origins = [
+                            "https://llm-observability-pipeline-ten.vercel.app",
+                            "https://llm-observability-pipeline.vercel.app",
+                            "http://localhost:5173",
+                            "http://localhost:3000",
+                        ]
+                    if origin in origins:
+                        headers["Access-Control-Allow-Origin"] = origin
+                        headers["Access-Control-Allow-Credentials"] = "true"
                 return Response(
                     content=f'{{"detail": "{error_msg}"}}',
                     status_code=429,
                     media_type="application/json",
+                    headers=headers,
                 )
 
             history.append(now)
